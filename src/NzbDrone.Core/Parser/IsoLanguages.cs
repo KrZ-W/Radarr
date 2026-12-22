@@ -28,6 +28,7 @@ namespace NzbDrone.Core.Parser
                                                                new IsoLanguage("sv", "", "swe", "Swedish", Language.Swedish),
                                                                new IsoLanguage("no", "", "nor", "Norwegian", Language.Norwegian),
                                                                new IsoLanguage("nb", "", "nob", "Norwegian Bokmal", Language.Norwegian),
+                                                               new IsoLanguage("nn", "", "nno", "Norwegian Nynorsk", Language.Norwegian),
                                                                new IsoLanguage("fi", "", "fin", "Finnish", Language.Finnish),
                                                                new IsoLanguage("tr", "", "tur", "Turkish", Language.Turkish),
                                                                new IsoLanguage("pt", "pt", "por", "Portuguese", Language.Portuguese),
@@ -68,18 +69,20 @@ namespace NzbDrone.Core.Parser
                                                                new IsoLanguage("ur", "", "urd", "Urdu", Language.Urdu),
                                                                new IsoLanguage("rm", "", "roh", "Romansh", Language.Romansh),
                                                                new IsoLanguage("mn", "", "mon", "Mongolian", Language.Mongolian),
-                                                               new IsoLanguage("ka", "", "kat", "Georgian", Language.Georgian)
+                                                               new IsoLanguage("ka", "", "kat", "Georgian", Language.Georgian),
+                                                               new IsoLanguage("ga", "", "gle", "Irish", Language.Irish)
                                                            };
 
         private static readonly Dictionary<string, Language> AlternateIsoCodeMappings = new()
         {
-            { "cn", Language.Chinese }
+            { "cn", Language.Chinese },
+            { "mo", Language.Romanian },
         };
 
         public static IsoLanguage Find(string isoCode)
         {
             var isoArray = isoCode.Split('-');
-            var langCode = isoArray[0].ToLower();
+            var langCode = isoArray[0].ToLowerInvariant();
 
             if (AlternateIsoCodeMappings.TryGetValue(isoCode, out var alternateLanguage))
             {
@@ -93,7 +96,7 @@ namespace NzbDrone.Core.Parser
                 if (isoArray.Length > 1)
                 {
                     // krzw(regional-translations): regional code falls back to the base language instead of null
-                    var countryCode = isoArray[1].ToLower();
+                    var countryCode = isoArray[1].ToLowerInvariant();
                     var exactMatch = isoLanguages.Where(l => l.CountryCode == countryCode).ToList();
 
                     if (exactMatch.Any())

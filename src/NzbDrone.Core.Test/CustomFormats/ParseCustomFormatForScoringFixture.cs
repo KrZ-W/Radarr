@@ -6,6 +6,7 @@ using NzbDrone.Core.Configuration;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.MediaFiles.MediaInfo;
 using NzbDrone.Core.Movies;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Profiles;
@@ -243,6 +244,110 @@ namespace NzbDrone.Core.Test.CustomFormats
 
             formats.Should().Contain(originalFormat);
             formats.Should().NotContain(grabFormat);
+        }
+
+        // Radarr 7 scores a file being imported with the name it will have in the library; the title
+        // ladder runs on top of that name instead of replacing it.
+        private LocalMovie GivenLocalMovie(string sceneName, string grabbedReleaseTitle)
+        {
+            return new LocalMovie
+            {
+                Movie = _movie,
+                Path = "/downloads/Le.Sapin.1989.VFQ.1080p-GRP/le.sapin.vfq.mkv".AsOsAgnostic(),
+                SceneName = sceneName,
+                GrabbedReleaseTitle = grabbedReleaseTitle,
+                Quality = new QualityModel(Quality.Bluray1080p),
+                Languages = new List<Language>()
+            };
+        }
+
+        [Test]
+        public void should_match_a_format_on_the_renamed_file_name_of_a_file_being_imported()
+        {
+            var renamed = GivenFormat(1, "Remux", @"\bRemux\b", 50);
+            GivenAllFormats(renamed);
+
+            var localMovie = GivenLocalMovie(SceneNameTitle, null);
+
+            Subject.ParseCustomFormatForScoring(localMovie, "Le Sapin a les boules (1989) Remux-1080p.mkv").Should().Contain(renamed);
+            Subject.ParseCustomFormat(localMovie, "Le Sapin a les boules (1989) Remux-1080p.mkv").Should().Contain(renamed);
+        }
+
+        [Test]
+        public void should_not_match_a_format_only_the_download_file_name_satisfies_once_renamed()
+        {
+            // the marker lives in the inner file name only: it is gone after the rename, so it must not count
+            var inner = GivenFormat(1, "VFQ", @"\bVFQ\b", 100);
+            GivenAllFormats(inner);
+
+            var localMovie = GivenLocalMovie(SceneNameTitle, null);
+
+            Subject.ParseCustomFormatForScoring(localMovie, "Le Sapin a les boules (1989) Bluray-1080p.mkv").Should().BeEmpty();
+            Subject.ParseCustomFormatForScoring(localMovie, "le.sapin.vfq.mkv").Should().Contain(inner);
+        }
+
+        [Test]
+        public void should_keep_the_grabbed_release_title_in_play_on_top_of_the_renamed_file_name()
+        {
+            var grabFormat = GivenFormat(1, "TRUEFRENCH", "TRUEFRENCH", 100);
+            var renamed = GivenFormat(2, "Remux", @"\bRemux\b", 50);
+            GivenAllFormats(grabFormat, renamed);
+
+            var localMovie = GivenLocalMovie(null, GrabbedTitle);
+
+            var formats = Subject.ParseCustomFormatForScoring(localMovie, "Le Sapin a les boules (1989) Remux-1080p.mkv");
+
+            formats.Should().Contain(grabFormat);
+            formats.Should().Contain(renamed);
+        }
+
+        [Test]
+        public void should_score_the_one_argument_overload_with_the_download_file_name()
+        {
+            var inner = GivenFormat(1, "VFQ", @"\bVFQ\b", 100);
+            GivenAllFormats(inner);
+
+            Subject.ParseCustomFormatForScoring(GivenLocalMovie(SceneNameTitle, null)).Should().Contain(inner);
+        }
+
+        // krzw(audio-title)
+        [Test]
+        public void should_feed_the_audio_title_condition_from_the_stream_titles()
+        {
+            var audioTitle = new CustomFormat("VFQ Audio", new AudioTitleSpecification { Value = @"\bVFQ\b" }) { Id = 1 };
+            GivenAllFormats(audioTitle);
+
+            _movieFile.MediaInfo = new MediaInfoModel
+            {
+                AudioStreams = new List<MediaInfoAudioStreamModel>
+                {
+                    new MediaInfoAudioStreamModel { Language = "fre", Title = "VFQ 5.1" },
+                    new MediaInfoAudioStreamModel { Language = "eng" }
+                }
+            };
+
+            Subject.ParseCustomFormat(_movieFile, _movie).Should().Contain(audioTitle);
+        }
+
+        [Test]
+        public void should_fall_back_to_the_titles_captured_before_the_media_info_migration()
+        {
+            // a file migrated by 250_mediainfo_multiple_streams and not re-probed yet: streams without titles,
+            // the fork's old audioTitles list still in the document
+            var audioTitle = new CustomFormat("VFQ Audio", new AudioTitleSpecification { Value = @"\bVFQ\b" }) { Id = 1 };
+            GivenAllFormats(audioTitle);
+
+            _movieFile.MediaInfo = new MediaInfoModel
+            {
+                AudioStreams = new List<MediaInfoAudioStreamModel> { new MediaInfoAudioStreamModel { Language = "fre" } },
+                AudioTitles = new List<string> { "VFQ 5.1" }
+            };
+
+            Subject.ParseCustomFormat(_movieFile, _movie).Should().Contain(audioTitle);
+
+            _movieFile.MediaInfo.AudioTitles = null;
+
+            Subject.ParseCustomFormat(_movieFile, _movie).Should().BeEmpty();
         }
     }
 }

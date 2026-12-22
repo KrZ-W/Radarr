@@ -198,7 +198,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MovieImport.Aggregation.Aggregators.Augm
         public void audio_probe_confidence_should_outrank_media_info()
         {
             ((int)Confidence.AudioProbe).Should().BeGreaterThan((int)Confidence.MediaInfo);
-            Subject.Order.Should().BeGreaterThan(new AugmentLanguageFromMediaInfo().Order);
+            Subject.Order.Should().BeGreaterThan(new AugmentLanguageFromMediaInfo(TestLogger).Order);
         }
 
         [Test]
@@ -405,7 +405,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MovieImport.Aggregation.Aggregators.Augm
 
             // The legacy ladder still sees nothing; only the scoring ladder finds the format.
             Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(c => c.ParseCustomFormat(It.IsAny<LocalMovie>()))
+                  .Setup(c => c.ParseCustomFormat(It.IsAny<LocalMovie>(), It.IsAny<string>()))
                   .Returns(new List<CustomFormat>());
             Mocker.GetMock<ICustomFormatCalculationService>()
                   .Setup(c => c.ParseCustomFormatForScoring(It.IsAny<LocalMovie>()))

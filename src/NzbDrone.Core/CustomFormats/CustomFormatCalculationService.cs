@@ -8,6 +8,7 @@ using NzbDrone.Core.Blocklisting;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.History;
 using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.MediaFiles.MediaInfo;
 using NzbDrone.Core.Movies;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
@@ -22,13 +23,14 @@ namespace NzbDrone.Core.CustomFormats
         List<CustomFormat> ParseCustomFormat(MovieFile movieFile);
         List<CustomFormat> ParseCustomFormat(Blocklist blocklist, Movie movie);
         List<CustomFormat> ParseCustomFormat(MovieHistory history, Movie movie);
-        List<CustomFormat> ParseCustomFormat(LocalMovie localMovie);
+        List<CustomFormat> ParseCustomFormat(LocalMovie localMovie, string fileName);
 
         // krzw(grabbed-release-title): scoring-only ladder, see ParseCustomFormatForScoring below.
         // Naming ({Custom Formats} token) deliberately stays on the legacy ParseCustomFormat overloads.
         List<CustomFormat> ParseCustomFormatForScoring(MovieFile movieFile, Movie movie);
         List<CustomFormat> ParseCustomFormatForScoring(MovieFile movieFile);
         List<CustomFormat> ParseCustomFormatForScoring(LocalMovie localMovie);
+        List<CustomFormat> ParseCustomFormatForScoring(LocalMovie localMovie, string fileName);
     }
 
     public class CustomFormatCalculationService : ICustomFormatCalculationService
@@ -127,12 +129,12 @@ namespace NzbDrone.Core.CustomFormats
             return ParseCustomFormat(input);
         }
 
-        public List<CustomFormat> ParseCustomFormat(LocalMovie localMovie)
+        public List<CustomFormat> ParseCustomFormat(LocalMovie localMovie, string fileName)
         {
-            return ParseCustomFormat(localMovie, GetLegacyReleaseTitle(localMovie), _formatService.All());
+            return ParseCustomFormat(localMovie, GetLegacyReleaseTitle(localMovie), fileName, _formatService.All());
         }
 
-        private static List<CustomFormat> ParseCustomFormat(LocalMovie localMovie, string releaseTitle, List<CustomFormat> allCustomFormats)
+        private static List<CustomFormat> ParseCustomFormat(LocalMovie localMovie, string releaseTitle, string fileName, List<CustomFormat> allCustomFormats)
         {
             var movieInfo = new ParsedMovieInfo
             {
@@ -152,9 +154,9 @@ namespace NzbDrone.Core.CustomFormats
                 Movie = localMovie.Movie,
                 Size = localMovie.Size,
                 Languages = localMovie.Languages,
-                AudioTitles = localMovie.MediaInfo?.AudioTitles,  // krzw(audio-title)
+                AudioTitles = GetAudioTitles(localMovie.MediaInfo),  // krzw(audio-title)
                 IndexerFlags = localMovie.IndexerFlags,
-                Filename = Path.GetFileName(localMovie.Path)
+                Filename = fileName
             };
 
             return ParseCustomFormat(input, allCustomFormats);
@@ -237,7 +239,7 @@ namespace NzbDrone.Core.CustomFormats
                 Movie = movie,
                 Size = movieFile.Size,
                 Languages = movieFile.Languages,
-                AudioTitles = movieFile.MediaInfo?.AudioTitles,  // krzw(audio-title)
+                AudioTitles = GetAudioTitles(movieFile.MediaInfo),  // krzw(audio-title)
                 IndexerFlags = movieFile.IndexerFlags,
                 Filename = Path.GetFileName(movieFile.RelativePath)
             };
@@ -291,11 +293,22 @@ namespace NzbDrone.Core.CustomFormats
             return ParseCustomFormatForScoring(movieFile, movieFile.Movie);
         }
 
+        // The file name is the one in the download folder. Used where the library name is not known yet
+        // (the audio-probe rejection predictor runs before the import decision); the import decision
+        // itself scores with the renamed file name through the overload below.
         public List<CustomFormat> ParseCustomFormatForScoring(LocalMovie localMovie)
+        {
+            return ParseCustomFormatForScoring(localMovie, Path.GetFileName(localMovie.Path));
+        }
+
+        // fileName is what ReleaseTitleSpecification ORs with the release title: upstream passes the name
+        // the file will have in the library (LocalMovieCustomFormatCalculationService), so the score at
+        // import equals the score the imported file gets afterwards. The ladder varies the title on top.
+        public List<CustomFormat> ParseCustomFormatForScoring(LocalMovie localMovie, string fileName)
         {
             var allCustomFormats = _formatService.All();
             var incumbentTitle = GetLegacyReleaseTitle(localMovie);
-            var incumbent = ParseCustomFormat(localMovie, incumbentTitle, allCustomFormats);
+            var incumbent = ParseCustomFormat(localMovie, incumbentTitle, fileName, allCustomFormats);
 
             if (!TryGetScoringProfile(localMovie.GrabbedReleaseTitle, localMovie.Movie, out var qualityProfile))
             {
@@ -310,8 +323,20 @@ namespace NzbDrone.Core.CustomFormats
             return SelectBestScoringFormats(qualityProfile,
                 incumbent,
                 candidates,
-                title => ParseCustomFormat(localMovie, title, allCustomFormats),
+                title => ParseCustomFormat(localMovie, title, fileName, allCustomFormats),
                 localMovie.Path);
+        }
+
+        // krzw(audio-title): upstream's media info carries a title per audio stream
+        private static List<string> GetAudioTitles(MediaInfoModel mediaInfo)
+        {
+            var titles = mediaInfo?.AudioStreams?
+                .Select(s => s.Title)
+                .Where(t => t.IsNotNullOrWhiteSpace())
+                .ToList();
+
+            // not re-probed since the fork's own capture: the titles are still in the legacy list
+            return titles?.Any() == true ? titles : mediaInfo?.AudioTitles ?? titles;
         }
 
         // krzw(grabbed-release-title): the title today's chain picks for a file being imported.

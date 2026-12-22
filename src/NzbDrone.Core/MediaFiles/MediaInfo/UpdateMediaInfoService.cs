@@ -46,13 +46,9 @@ namespace NzbDrone.Core.MediaFiles.MediaInfo
             }
 
             var allMediaFiles = _mediaFileService.GetFilesByMovie(message.Movie.Id);
-
-            // krzw(audio-title): a probe always yields an AudioTitles list (possibly empty), so null
-            // means the file was probed before the fork captured audio titles and needs a re-probe.
             var filteredMediaFiles = allMediaFiles.Where(c =>
                 c.MediaInfo == null ||
-                c.MediaInfo.SchemaRevision < VideoFileInfoReader.MINIMUM_MEDIA_INFO_SCHEMA_REVISION ||
-                c.MediaInfo.AudioTitles == null).ToList();
+                c.MediaInfo.SchemaRevision < VideoFileInfoReader.MINIMUM_MEDIA_INFO_SCHEMA_REVISION).ToList();
 
             foreach (var mediaFile in filteredMediaFiles)
             {
@@ -89,7 +85,12 @@ namespace NzbDrone.Core.MediaFiles.MediaInfo
             }
 
             movieFile.MediaInfo = updatedMediaInfo;
-            _mediaFileService.Update(movieFile);
+
+            if (movieFile.Id != 0)
+            {
+                _mediaFileService.Update(movieFile);
+            }
+
             _logger.Debug("Updated MediaInfo for '{0}'", path);
 
             return true;

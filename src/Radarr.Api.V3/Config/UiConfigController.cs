@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Reflection;
 using FluentValidation;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Languages;
@@ -20,8 +21,8 @@ namespace Radarr.Api.V3.Config
             _configFileProvider = configFileProvider;
 
             SharedValidator.RuleFor(c => c.MovieInfoLanguage)
-                .GreaterThanOrEqualTo(1)
-                .WithMessage("The Movie Info Language value cannot be less than 1");
+                .Must(value => value == Language.Original.Id || value > 0)
+                .WithMessage("The Movie Info Language value must be -2 or greater than 0.");
 
             SharedValidator.RuleFor(c => c.MovieInfoLanguage)
                 .Must(value => Language.All.Any(o => o.Id == value))
@@ -37,7 +38,7 @@ namespace Radarr.Api.V3.Config
         }
 
         [RestPutById]
-        public override ActionResult<UiConfigResource> SaveConfig([FromBody] UiConfigResource resource)
+        public override Results<Accepted<UiConfigResource>, NotFound> SaveConfig([FromBody] UiConfigResource resource)
         {
             var dictionary = resource.GetType()
                                      .GetProperties(BindingFlags.Instance | BindingFlags.Public)

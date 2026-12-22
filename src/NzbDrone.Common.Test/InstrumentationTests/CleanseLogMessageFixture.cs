@@ -22,6 +22,9 @@ namespace NzbDrone.Common.Test.InstrumentationTests
         [TestCase(@"https://b-hd.me/torrent/download/auto.343756.is1t1pl127p1sfwur8h4kgyhg1wcsn05")]
         [TestCase(@"https://b-hd.me/torrent/download/a-slug-in-the-url.343756.is1t1pl127p1sfwur8h4kgyhg1wcsn05")]
 
+        // JSON-escaped query string
+        [TestCase(@"{""value"":""http://127.0.0.1:9696/1/api?t=caps\u0026apikey=mySecret\u0026extended=1""}")]
+
         // NzbGet
         [TestCase(@"{ ""Name"" : ""ControlUsername"", ""Value"" : ""mySecret"" }, { ""Name"" : ""ControlPassword"", ""Value"" : ""mySecret"" }, ")]
         [TestCase(@"{ ""Name"" : ""Server1.Username"", ""Value"" : ""mySecret"" }, { ""Name"" : ""Server1.Password"", ""Value"" : ""mySecret"" }, ")]
@@ -96,6 +99,9 @@ namespace NzbDrone.Common.Test.InstrumentationTests
         [TestCase(@"https://api.telegram.org/bot1234567890:mySecret/sendmessage: chat_id=123456&parse_mode=HTML&text=<text>")]
         [TestCase(@"https://api.telegram.org/bot1234567890:mySecret/")]
 
+        // Slack
+        [TestCase(@"https://hooks.slack.com/services/T01233210/B01233210/mySecret: 404.NotFound")]
+
         public void should_clean_message(string message)
         {
             var cleansedMessage = CleanseLogMessage.Cleanse(message);
@@ -128,6 +134,17 @@ namespace NzbDrone.Common.Test.InstrumentationTests
             var cleansedMessage = CleanseLogMessage.Cleanse(message);
 
             cleansedMessage.Should().NotContain(".2.3.");
+        }
+
+        [TestCase(@"User 'mySecret@example.com' is not authorized to access this application")]
+        [TestCase(@"Auth-Logout ip 127.0.0.1 username 'mySecret@example.com'")]
+        [TestCase(@"Sending email to mySecret@sub.example.co.uk failed")]
+        public void should_clean_email(string message)
+        {
+            var cleansedMessage = CleanseLogMessage.Cleanse(message);
+
+            cleansedMessage.Should().NotContain("mySecret");
+            cleansedMessage.Should().Contain("(removed)@");
         }
 
         [TestCase(@"Some message (from 10.2.3.2 user agent)")]

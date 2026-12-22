@@ -238,11 +238,6 @@ namespace NzbDrone.Common.Disk
                 throw new IOException(string.Format("Source and destination can't be the same {0}", source));
             }
 
-            CloneFileInternal(source, destination, overwrite);
-        }
-
-        protected virtual void CloneFileInternal(string source, string destination, bool overwrite = false)
-        {
             CopyFileInternal(source, destination, overwrite);
         }
 
@@ -352,11 +347,6 @@ namespace NzbDrone.Common.Disk
 
             // Looping chain or unresolvable hop: report the first hop, made absolute against the link's own folder
             return Path.GetFullPath(linkTarget, Path.GetDirectoryName(fileInfo.FullName));
-        }
-
-        public virtual bool TryCreateRefLink(string source, string destination)
-        {
-            return false;
         }
 
         public void DeleteFolder(string path, bool recursive)

@@ -60,6 +60,10 @@ namespace NzbDrone.Core.Test.ParserTests
         [TestCase("Star.Trek.II.1982.Directors.Edition.2160p.UHD.BluRay.x265-GRP", "Directors Edition")]  // krzw(multi-edition)
         [TestCase("Star Trek II (1982) Director's Edition 2160p", "Director's Edition")]  // krzw(multi-edition)
         [TestCase("Movie.Title.2007.Final.Cut.1080p.BluRay.x264-GRP", "Final Cut")]  // krzw(multi-edition)
+        [TestCase("Movie.Title.2019.Encore.2160p.WEB-DL.DDP5.1.Atmos.H.265-GROUP", "Encore")]
+        [TestCase("Movie: Title 2019 Encore 2160p WEB-DL DD+5.1 HEVC-GROUP", "Encore")]
+        [TestCase("Movie.Title.1979.Redux.1080p.BluRay.DTS.x264-GROUP", "Redux")]
+        [TestCase("Movie Title 1979 Redux 1080p BluRay DTS x264-GROUP", "Redux")]
         public void should_parse_edition(string postTitle, string edition)
         {
             var parsed = Parser.Parser.ParseMovieTitle(postTitle);

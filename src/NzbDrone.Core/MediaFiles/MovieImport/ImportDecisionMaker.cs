@@ -4,7 +4,6 @@ using System.Linq;
 using NLog;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.MediaFiles.MovieImport.Aggregation;
@@ -31,7 +30,7 @@ namespace NzbDrone.Core.MediaFiles.MovieImport
         private readonly IDiskProvider _diskProvider;
         private readonly IDetectSample _detectSample;
         private readonly ITrackedDownloadService _trackedDownloadService;
-        private readonly ICustomFormatCalculationService _formatCalculator;
+        private readonly ILocalMovieCustomFormatCalculationService _formatCalculator;
         private readonly IEditionRuntimeImportEvaluator _editionRuntimeEvaluator;  // krzw(edition-runtime-catalog)
         private readonly Logger _logger;
 
@@ -41,7 +40,7 @@ namespace NzbDrone.Core.MediaFiles.MovieImport
                                    IDiskProvider diskProvider,
                                    IDetectSample detectSample,
                                    ITrackedDownloadService trackedDownloadService,
-                                   ICustomFormatCalculationService formatCalculator,
+                                   ILocalMovieCustomFormatCalculationService formatCalculator,
                                    IEditionRuntimeImportEvaluator editionRuntimeEvaluator,  // krzw(edition-runtime-catalog)
                                    Logger logger)
         {
@@ -156,12 +155,9 @@ namespace NzbDrone.Core.MediaFiles.MovieImport
                         }
                     }
 
-                    // krzw(grabbed-release-title): CustomFormats is the scoring ladder, so the list and
-                    // CustomFormatScore below always agree. Naming keeps the legacy ladder on its own
-                    // property (MovieFileMovingService reads it) and is the only carve-out.
-                    localMovie.NamingCustomFormats = _formatCalculator.ParseCustomFormat(localMovie);
-                    localMovie.CustomFormats = _formatCalculator.ParseCustomFormatForScoring(localMovie);
-                    localMovie.CustomFormatScore = localMovie.Movie.QualityProfile?.CalculateCustomFormatScore(localMovie.CustomFormats) ?? 0;
+                    // krzw(grabbed-release-title): scores with the renamed file name and the title ladder,
+                    // and sets NamingCustomFormats (see LocalMovieCustomFormatCalculationService)
+                    _formatCalculator.UpdateMovieCustomFormats(localMovie);
 
                     decision = GetDecision(localMovie, downloadClientItem);
                 }

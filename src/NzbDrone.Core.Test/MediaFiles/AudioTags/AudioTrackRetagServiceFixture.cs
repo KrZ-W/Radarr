@@ -54,7 +54,7 @@ namespace NzbDrone.Core.Test.MediaFiles.AudioTags
                 RelativePath = "Movie (2020).mkv",
                 Path = "/downloads/Movie.2020.FRENCH.1080p.mkv",
                 Languages = new List<Language> { Language.French },
-                MediaInfo = new MediaInfoModel { AudioLanguages = new List<string> { "eng" } },
+                MediaInfo = new MediaInfoModel { AudioStreams = new List<MediaInfoAudioStreamModel> { new MediaInfoAudioStreamModel { Language = "eng" } } },
                 AudioLanguageVerification = new List<AudioLanguageVerification>
                 {
                     new AudioLanguageVerification { StreamIndex = 0, TaggedLanguage = "eng", DetectedLanguage = "fr", Confidence = 0.99, ProbedAt = DateTime.UtcNow }
@@ -76,11 +76,11 @@ namespace NzbDrone.Core.Test.MediaFiles.AudioTags
             Mocker.GetMock<IDiskProvider>().Setup(d => d.GetAvailableSpace(MoviePath)).Returns(50_000_000_000L);
             Mocker.GetMock<IDiskProvider>().Setup(d => d.TryRenameFile(TempPath, LibraryPath)).Returns(true);
 
-            // ffprobe re-probe: MediaInfo.AudioLanguages drops empty tags (like VideoFileInfoReader does),
+            // ffprobe re-probe: the MediaInfo audio stream list drops empty tags (like VideoFileInfoReader does),
             // the layout reader keeps one entry per stream (like the verification feature reads them)
             Mocker.GetMock<IVideoFileInfoReader>()
                   .Setup(r => r.GetMediaInfo(It.IsAny<string>()))
-                  .Returns(() => new MediaInfoModel { AudioLanguages = _probedTags.Where(t => t.IsNotNullOrWhiteSpace()).ToList(), SchemaRevision = 14 });
+                  .Returns(() => new MediaInfoModel { AudioStreams = _probedTags.Where(t => t.IsNotNullOrWhiteSpace()).Select(t => new MediaInfoAudioStreamModel { Language = t }).ToList(), SchemaRevision = 14 });
             Mocker.GetMock<IAudioTrackLayoutReader>()
                   .Setup(r => r.Read(It.IsAny<MediaInfoModel>()))
                   .Returns(() => _probedTags.Select((t, i) => new AudioTrackInfo { StreamIndex = i, Codec = "aac", Channels = 2, Language = t }).ToList());
@@ -145,7 +145,7 @@ namespace NzbDrone.Core.Test.MediaFiles.AudioTags
             Import();
 
             Mocker.GetMock<IVideoFileInfoReader>().Verify(r => r.GetMediaInfo(LibraryPath), Times.Once());
-            _movieFile.MediaInfo.AudioLanguages.Should().Equal("fre");
+            _movieFile.MediaInfo.AudioStreams.Select(a => a.Language).Should().Equal("fre");
             _movieFile.Languages.Should().Equal(Language.French);
         }
 
@@ -165,7 +165,7 @@ namespace NzbDrone.Core.Test.MediaFiles.AudioTags
         public void should_verify_by_stream_position_when_an_untagged_track_precedes_the_edited_one()
         {
             // stream 0 has no language tag at all, stream 1 is the mistagged French one;
-            // MediaInfo.AudioLanguages would be ["fre"] and index 1 would be out of range
+            // the MediaInfo audio stream list would be ["fre"] and index 1 would be out of range
             _movieFile.AudioLanguageVerification = new List<AudioLanguageVerification>
             {
                 new AudioLanguageVerification { StreamIndex = 0, TaggedLanguage = null, DetectedLanguage = null, Confidence = 0 },
@@ -562,7 +562,7 @@ namespace NzbDrone.Core.Test.MediaFiles.AudioTags
 
             _movieFile.AudioTrackRetag.Result.Should().Be(AudioTrackRetagResult.Failed);
             _movieFile.AudioTrackRetag.Error.Should().Contain("code 2");
-            _movieFile.MediaInfo.AudioLanguages.Should().Equal("eng");
+            _movieFile.MediaInfo.AudioStreams.Select(a => a.Language).Should().Equal("eng");
             ExceptionVerification.ExpectedWarns(1);
         }
 
@@ -711,7 +711,7 @@ namespace NzbDrone.Core.Test.MediaFiles.AudioTags
         {
             _movieFile.RelativePath = "Movie (2020).mp4";
             _movieFile.Size = 4_000_000_000L;
-            _movieFile.MediaInfo = new MediaInfoModel { AudioLanguages = new List<string> { "eng" }, RawStreamData = SourceStreams, RunTime = TimeSpan.FromMinutes(90) };
+            _movieFile.MediaInfo = new MediaInfoModel { AudioStreams = new List<MediaInfoAudioStreamModel> { new MediaInfoAudioStreamModel { Language = "eng" } }, RawStreamData = SourceStreams, RunTime = TimeSpan.FromMinutes(90) };
             _remuxedRunTime = TimeSpan.FromMinutes(90) + TimeSpan.FromMilliseconds(400);
 
             Mocker.GetMock<IConfigService>().SetupGet(c => c.AudioTrackRetagNonMkvMode).Returns(AudioTrackRetagNonMkvMode.RemuxToMkv);
@@ -730,7 +730,7 @@ namespace NzbDrone.Core.Test.MediaFiles.AudioTags
 
             Mocker.GetMock<IVideoFileInfoReader>()
                   .Setup(r => r.GetMediaInfo(RemuxTempPath))
-                  .Returns(() => new MediaInfoModel { AudioLanguages = _probedTags.Where(t => t.IsNotNullOrWhiteSpace()).ToList(), RawStreamData = RemuxedStreams, RunTime = _remuxedRunTime, SchemaRevision = 14 });
+                  .Returns(() => new MediaInfoModel { AudioStreams = _probedTags.Where(t => t.IsNotNullOrWhiteSpace()).Select(t => new MediaInfoAudioStreamModel { Language = t }).ToList(), RawStreamData = RemuxedStreams, RunTime = _remuxedRunTime, SchemaRevision = 14 });
         }
 
         private void VerifyNoRemux()
@@ -785,7 +785,7 @@ namespace NzbDrone.Core.Test.MediaFiles.AudioTags
             _movieFile.Path.Should().Be(LibraryPath);
             _movieFile.Size.Should().Be(3_900_000_000L);
             _movieFile.MediaInfo.RawStreamData.Should().Be(RemuxedStreams);
-            _movieFile.MediaInfo.AudioLanguages.Should().Equal("fre");
+            _movieFile.MediaInfo.AudioStreams.Select(a => a.Language).Should().Equal("fre");
             _movieFile.Languages.Should().Equal(Language.French);
             Mocker.GetMock<IMediaFileService>().Verify(s => s.Update(_movieFile), Times.Once());
 
@@ -941,7 +941,7 @@ namespace NzbDrone.Core.Test.MediaFiles.AudioTags
         public void should_probe_the_source_when_media_info_has_no_stream_data()
         {
             GivenRemuxableMp4();
-            _movieFile.MediaInfo = new MediaInfoModel { AudioLanguages = new List<string> { "eng" } };
+            _movieFile.MediaInfo = new MediaInfoModel { AudioStreams = new List<MediaInfoAudioStreamModel> { new MediaInfoAudioStreamModel { Language = "eng" } } };
             Mocker.GetMock<IVideoFileInfoReader>().Setup(r => r.GetMediaInfo(Mp4Path)).Returns(new MediaInfoModel { RawStreamData = SourceStreams, RunTime = TimeSpan.FromMinutes(90) });
 
             Import();

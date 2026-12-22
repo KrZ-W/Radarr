@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json.Serialization;
-using FFMpegCore;
 using NzbDrone.Core.Datastore;
 
 namespace NzbDrone.Core.MediaFiles.MediaInfo
@@ -9,7 +9,7 @@ namespace NzbDrone.Core.MediaFiles.MediaInfo
     public class MediaInfoModel : IEmbeddedDocument
     {
         public string RawStreamData { get; set; }
-        public string RawFrameData { get; set; }
+
         public int SchemaRevision { get; set; }
 
         public string ContainerFormat { get; set; }
@@ -29,37 +29,27 @@ namespace NzbDrone.Core.MediaFiles.MediaInfo
 
         public string VideoTransferCharacteristics { get; set; }
 
-        public DoviConfigurationRecordSideData DoviConfigurationRecord { get; set; }
-
         public HdrFormat VideoHdrFormat { get; set; }
 
         public int Height { get; set; }
 
         public int Width { get; set; }
 
-        public string AudioFormat { get; set; }
-
-        public string AudioCodecID { get; set; }
-
-        public string AudioProfile { get; set; }
-
-        public long AudioBitrate { get; set; }
-
         public TimeSpan RunTime { get; set; }
-
-        public int AudioStreamCount { get; set; }
-
-        public int AudioChannels { get; set; }
-
-        public string AudioChannelPositions { get; set; }
 
         public decimal VideoFps { get; set; }
 
-        public List<string> AudioLanguages { get; set; }
+        [JsonIgnore]
+        public MediaInfoAudioStreamModel PrimaryAudioStream => AudioStreams?.FirstOrDefault();
 
-        public List<string> AudioTitles { get; set; }  // krzw(audio-title): null until probed by the fork
+        public List<MediaInfoAudioStreamModel> AudioStreams { get; set; }
 
-        public List<string> Subtitles { get; set; }
+        public List<MediaInfoSubtitleStreamModel> SubtitleStreams { get; set; }
+
+        // krzw(audio-title): written by fork builds older than upstream's per-stream titles (Radarr 7). Migration
+        // 250 leaves the key in place, so the Audio Title condition keeps matching until the file is re-probed
+        // (schema revision below the minimum). New probes leave it null and fill AudioStreams[].Title instead.
+        public List<string> AudioTitles { get; set; }
 
         public string ScanType { get; set; }
 

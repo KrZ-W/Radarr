@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using FFMpegCore;
+using System.Text.Json;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.MediaFiles.MediaInfo;
@@ -32,17 +32,26 @@ namespace NzbDrone.Core.MediaFiles.AudioLanguage
 
             try
             {
-                var analysis = FFProbe.AnalyseStreamJson(mediaInfo.RawStreamData);
+                // krzw: parsed directly; the ffprobe library upstream moved to (Radarr 7) has no public
+                // "analysis from stored JSON" entry point
+                using var document = JsonDocument.Parse(mediaInfo.RawStreamData);
 
-                return analysis.AudioStreams
+                if (!document.RootElement.TryGetProperty("streams", out var streams) || streams.ValueKind != JsonValueKind.Array)
+                {
+                    return new List<AudioTrackInfo>();
+                }
+
+                return streams.EnumerateArray()
+                    .Where(s => GetString(s, "codec_type") == "audio")
+                    .Select((s, position) => new { Stream = s, Index = s.TryGetProperty("index", out var i) && i.TryGetInt32(out var parsed) ? parsed : position })
                     .OrderBy(s => s.Index)
-                    .Select((stream, audioIndex) => new AudioTrackInfo
+                    .Select((s, audioIndex) => new AudioTrackInfo
                     {
                         StreamIndex = audioIndex,
-                        Codec = stream.CodecName,
-                        Channels = stream.Channels,
-                        Language = stream.Language,
-                        Title = GetTitle(stream)
+                        Codec = GetString(s.Stream, "codec_name"),
+                        Channels = s.Stream.TryGetProperty("channels", out var c) && c.TryGetInt32(out var channels) ? channels : 0,
+                        Language = GetTag(s.Stream, "language"),
+                        Title = GetTag(s.Stream, "title") ?? GetTag(s.Stream, "TITLE")
                     })
                     .ToList();
             }
@@ -53,24 +62,23 @@ namespace NzbDrone.Core.MediaFiles.AudioLanguage
             }
         }
 
-        private static string GetTitle(MediaStream stream)
+        private static string GetString(JsonElement element, string name)
         {
-            if (stream.Tags == null)
+            return element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+                ? value.GetString()
+                : null;
+        }
+
+        private static string GetTag(JsonElement stream, string name)
+        {
+            if (!stream.TryGetProperty("tags", out var tags))
             {
                 return null;
             }
 
-            if (stream.Tags.TryGetValue("title", out var title) && title.IsNotNullOrWhiteSpace())
-            {
-                return title;
-            }
+            var value = GetString(tags, name);
 
-            if (stream.Tags.TryGetValue("TITLE", out var upper) && upper.IsNotNullOrWhiteSpace())
-            {
-                return upper;
-            }
-
-            return null;
+            return value.IsNotNullOrWhiteSpace() ? value : null;
         }
     }
 }

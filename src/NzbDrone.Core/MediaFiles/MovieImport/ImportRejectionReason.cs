@@ -26,6 +26,7 @@ public enum ImportRejectionReason
     NotQualityUpgrade,
     NotRevisionUpgrade,
     NotCustomFormatUpgrade,
+    NotCustomFormatUpgradeAfterRename,
     WantedLanguage,  // krzw(import-enforcement)
     CustomFormatMinimumScore,  // krzw(import-enforcement)
     SourceIsSymlink,  // krzw(symlink-import-guard)

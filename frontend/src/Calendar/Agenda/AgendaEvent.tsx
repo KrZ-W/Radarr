@@ -58,20 +58,32 @@ function AgendaEvent({
     createUISettingsSelector()
   );
 
-  const { showMovieInformation, showCutoffUnmetIcon } = useSelector(
-    (state: AppState) => state.calendar.options
-  );
+  const {
+    showMovieInformation,
+    showCinemaRelease,
+    showDigitalRelease,
+    showPhysicalRelease,
+    showCutoffUnmetIcon,
+  } = useSelector((state: AppState) => state.calendar.options);
 
   const { eventDate, eventTitle, releaseIcon } = useMemo(() => {
-    if (physicalRelease && sortDate.isSame(moment(physicalRelease), 'day')) {
+    if (
+      showCinemaRelease &&
+      inCinemas &&
+      sortDate.isSame(moment(inCinemas), 'day')
+    ) {
       return {
-        eventDate: physicalRelease,
-        eventTitle: translate('PhysicalRelease'),
-        releaseIcon: icons.DISC,
+        eventDate: inCinemas,
+        eventTitle: translate('InCinemas'),
+        releaseIcon: icons.IN_CINEMAS,
       };
     }
 
-    if (digitalRelease && sortDate.isSame(moment(digitalRelease), 'day')) {
+    if (
+      showDigitalRelease &&
+      digitalRelease &&
+      sortDate.isSame(moment(digitalRelease), 'day')
+    ) {
       return {
         eventDate: digitalRelease,
         eventTitle: translate('DigitalRelease'),
@@ -79,11 +91,15 @@ function AgendaEvent({
       };
     }
 
-    if (inCinemas && sortDate.isSame(moment(inCinemas), 'day')) {
+    if (
+      showPhysicalRelease &&
+      physicalRelease &&
+      sortDate.isSame(moment(physicalRelease), 'day')
+    ) {
       return {
-        eventDate: inCinemas,
-        eventTitle: translate('InCinemas'),
-        releaseIcon: icons.IN_CINEMAS,
+        eventDate: physicalRelease,
+        eventTitle: translate('PhysicalRelease'),
+        releaseIcon: icons.DISC,
       };
     }
 
@@ -92,7 +108,15 @@ function AgendaEvent({
       eventTitle: null,
       releaseIcon: null,
     };
-  }, [inCinemas, digitalRelease, physicalRelease, sortDate]);
+  }, [
+    sortDate,
+    showCinemaRelease,
+    showDigitalRelease,
+    showPhysicalRelease,
+    inCinemas,
+    digitalRelease,
+    physicalRelease,
+  ]);
 
   const downloading = !!(queueItem || grabbed);
   const statusStyle = getStatusStyle(

@@ -86,7 +86,7 @@ namespace Radarr.Api.V3.Movies
             resource.LinkEditions(movie, _movieService.FindAllByTmdbId(movie.TmdbId));  // krzw(multi-edition): one query, like MovieController's single-resource mapping
             FetchAndLinkMovieStatistics(resource);
 
-            _coverMapper.ConvertToLocalUrls(resource.Id, resource.Images);
+            _coverMapper.ConvertToLocalUrls(resource.Id, resource.Images, resource.Added);
 
             return resource;
         }

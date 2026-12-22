@@ -64,7 +64,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaInfo
                 .With(v => v.Path = null)
                 .With(v => v.RelativePath = "media.mkv")
                 .TheFirst(1)
-                .With(v => v.MediaInfo = new MediaInfoModel { SchemaRevision = VideoFileInfoReader.CURRENT_MEDIA_INFO_SCHEMA_REVISION, AudioTitles = new List<string>() })
+                .With(v => v.MediaInfo = new MediaInfoModel { SchemaRevision = VideoFileInfoReader.CURRENT_MEDIA_INFO_SCHEMA_REVISION })
                 .BuildList();
 
             Mocker.GetMock<IMediaFileService>()
@@ -91,7 +91,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaInfo
                 .With(v => v.Path = null)
                 .With(v => v.RelativePath = "media.mkv")
                 .TheFirst(1)
-                .With(v => v.MediaInfo = new MediaInfoModel { SchemaRevision = VideoFileInfoReader.MINIMUM_MEDIA_INFO_SCHEMA_REVISION, AudioTitles = new List<string>() })
+                .With(v => v.MediaInfo = new MediaInfoModel { SchemaRevision = VideoFileInfoReader.MINIMUM_MEDIA_INFO_SCHEMA_REVISION })
                 .BuildList();
 
             Mocker.GetMock<IMediaFileService>()
@@ -108,37 +108,6 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaInfo
 
             Mocker.GetMock<IMediaFileService>()
                   .Verify(v => v.Update(It.IsAny<MovieFile>()), Times.Exactly(2));
-        }
-
-        [Test]
-        public void should_update_media_info_probed_before_audio_titles_were_captured()
-        {
-            // krzw(audio-title): current revision but no AudioTitles list = probed by a build that did not
-            // capture audio titles; it must be re-probed without the fork claiming a new revision number.
-            var movieFiles = Builder<MovieFile>.CreateListOfSize(2)
-                .All()
-                .With(v => v.Path = null)
-                .With(v => v.RelativePath = "media.mkv")
-                .TheFirst(1)
-                .With(v => v.MediaInfo = new MediaInfoModel { SchemaRevision = VideoFileInfoReader.CURRENT_MEDIA_INFO_SCHEMA_REVISION, AudioTitles = null })
-                .TheLast(1)
-                .With(v => v.MediaInfo = new MediaInfoModel { SchemaRevision = VideoFileInfoReader.CURRENT_MEDIA_INFO_SCHEMA_REVISION, AudioTitles = new List<string>() })
-                .BuildList();
-
-            Mocker.GetMock<IMediaFileService>()
-                  .Setup(v => v.GetFilesByMovie(1))
-                  .Returns(movieFiles);
-
-            GivenFileExists();
-            GivenSuccessfulScan();
-
-            Subject.Handle(new MovieScannedEvent(_movie, new List<string>()));
-
-            Mocker.GetMock<IVideoFileInfoReader>()
-                  .Verify(v => v.GetMediaInfo(Path.Combine(_movie.Path, "media.mkv")), Times.Exactly(1));
-
-            Mocker.GetMock<IMediaFileService>()
-                  .Verify(v => v.Update(It.IsAny<MovieFile>()), Times.Exactly(1));
         }
 
         [Test]
