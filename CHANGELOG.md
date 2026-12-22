@@ -10,6 +10,10 @@ and this fork's versioning is described in [FORK.md](FORK.md#versioning):
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [v7.1.2.11103+krzw.1] — based on Radarr 7.1.2.11103
+
 Moves the fork onto upstream Radarr **7.1.2.11103** (from `6.4.4.10685`). All fork features
 carry forward; the points below are what changed on the fork's side because of the move.
 
@@ -43,6 +47,8 @@ carry forward; the points below are what changed on the fork's side because of t
 
 - `MediaInfoModel.AudioTitles` as a probed field, and the "probed before audio titles were
   captured" re-probe rule (superseded by upstream, see above).
+
+Container image: `ghcr.io/krz-w/radarr:7.1.2.11103-krzw.1`.
 
 ## [v6.4.4.10685+krzw.7] — based on Radarr 6.4.4.10685
 
@@ -888,7 +894,8 @@ First documented fork release. Bundles every feature currently merged into
   fixes container start failure when `PGID=100` (a common Proxmox/LXC default)
   collides with Debian's `users` group.
 
-[Unreleased]: https://github.com/KrZ-W/Radarr/compare/v6.4.4.10685+krzw.7...HEAD
+[Unreleased]: https://github.com/KrZ-W/Radarr/compare/v7.1.2.11103+krzw.1...HEAD
+[v7.1.2.11103+krzw.1]: https://github.com/KrZ-W/Radarr/releases/tag/v7.1.2.11103%2Bkrzw.1
 [v6.4.4.10685+krzw.7]: https://github.com/KrZ-W/Radarr/releases/tag/v6.4.4.10685%2Bkrzw.7
 [v6.4.4.10685+krzw.6]: https://github.com/KrZ-W/Radarr/releases/tag/v6.4.4.10685%2Bkrzw.6
 [v6.4.4.10685+krzw.5]: https://github.com/KrZ-W/Radarr/releases/tag/v6.4.4.10685%2Bkrzw.5
