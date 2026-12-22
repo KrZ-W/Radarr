@@ -8,9 +8,11 @@ Adds a new **"Audio Title"** custom format condition (a regex condition, like th
 existing "Release Title" / "Edition" conditions) that matches against the **title tag
 of each audio stream** in a file.
 
-To make that possible, the fork now captures every audio stream's title tag into
-`MediaInfoModel.AudioTitles` during media probing, and carries those titles through
-both the import path (`LocalMovie`) and the file-rescan path (`MovieFile`).
+The titles come from upstream's media info: since Radarr 7 every audio stream is stored with
+its title (`MediaInfoModel.AudioStreams[].Title`), and the condition reads those on both the
+import path (`LocalMovie`) and the file-rescan path (`MovieFile`). Fork builds on Radarr 6
+captured the titles themselves into `MediaInfoModel.AudioTitles`; that list is only read now,
+as a fallback for files that have not been re-probed since the upgrade.
 
 The result: you can detect **VFQ (Quebec French)** from the *content* of a file, even
 when the release was scene-named only `FRENCH` with no VFQ token in the title.
@@ -65,13 +67,11 @@ release name.
 
 ## Behavior & edge cases
 
-- **Existing library re-probes automatically.** A probe always stores an `AudioTitles`
-  list (empty when no stream is titled), so a file whose media info has **no** list was
-  probed before this feature existed and is re-probed on the **next library scan /
-  refresh**, gaining `AudioTitles`. Until that scan runs, older files have no audio
-  titles to match. The MediaInfo *schema revision* is left at upstream's value (14): an
-  earlier fork build bumped it to 15, which would have collided with upstream's own next
-  bump; files it stamped with 15 already carry `AudioTitles` and need nothing.
+- **Existing library after the move to Radarr 7.** Migration 250 converts stored media info to
+  per-stream arrays without titles, and upstream raised the minimum media info revision to 16,
+  so every file is re-probed on its **next library scan / refresh** and gains stream titles.
+  Until that scan runs the condition matches on the `audioTitles` list an earlier fork build
+  stored (the migration leaves that key in place), so no file loses the format in between.
 - **Empty titles match nothing.** Files whose audio streams have no title tag simply
   don't satisfy the condition (it returns false rather than erroring).
 - **Grab time is title-only.** Audio Title conditions can never match a remote

@@ -10,7 +10,39 @@ and this fork's versioning is described in [FORK.md](FORK.md#versioning):
 
 ## [Unreleased]
 
-_Nothing yet._
+Moves the fork onto upstream Radarr **7.1.2.11103** (from `6.4.4.10685`). All fork features
+carry forward; the points below are what changed on the fork's side because of the move.
+
+### Changed
+
+- **Based on upstream Radarr 7.1.2.11103**, merged into the aggregate (not rebased: see
+  [docs/releasing.md](docs/releasing.md#after-moving-onto-a-newer-upstream)). Upstream now targets
+  .NET 10 and node 24, and requires PostgreSQL 15+ where PostgreSQL is used.
+- **Migration numbering: upstream's `243_mediainfo_multiple_streams` is `250` here.** The fork
+  already uses 243 to 249, so a fork database would have skipped upstream's 243. The migration
+  itself is unchanged: it rewrites every file's media info into per-stream arrays.
+- **Import scoring combines upstream's renamed file name with the grabbed-release-title ladder.**
+  Upstream 7 scores a file being imported with the name it will have in the library instead of
+  the name it has in the download folder. The fork keeps its title ladder on top of that name
+  (`LocalMovieCustomFormatCalculationService`), so the score at import is now the score the file
+  gets once imported. A format that only the download-folder file name satisfied no longer counts
+  at import, and upstream's rejection *Not a Custom Format upgrade after rename* applies. See
+  [Grabbed Release Title](docs/features/grabbed-release-title.md#import-scoring-on-radarr-7).
+- **`{Custom Formats}` in file names at import** is rendered from the formats of the file as it
+  will be stored (scene name, then original path, then library name), the same list *Rename
+  Files* computes afterwards. Before, the download-folder file name also counted for that token.
+- **Audio Title condition reads upstream's per-stream titles.** Upstream 7 stores a title per
+  audio stream, so the fork's own `audioTitles` capture and its re-probe trigger are gone. Files
+  not yet re-probed after the upgrade keep matching through the list the fork stored before.
+- Image: `dotnet/sdk:10.0` build stage, `dotnet/runtime-deps:10.0-noble` runtime (Ubuntu 24.04;
+  Microsoft publishes no Debian images for .NET 10), `node:24` frontend stage. Upstream's bundled
+  ffprobe is used; `ffmpeg` and `mkvpropedit` still come from the distribution.
+- `openapi.json` regenerated on the new base (175 paths).
+
+### Removed
+
+- `MediaInfoModel.AudioTitles` as a probed field, and the "probed before audio titles were
+  captured" re-probe rule (superseded by upstream, see above).
 
 ## [v6.4.4.10685+krzw.7] — based on Radarr 6.4.4.10685
 

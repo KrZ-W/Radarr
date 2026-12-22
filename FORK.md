@@ -5,10 +5,10 @@ handful of features focused on **language-aware grabbing/importing** (Quebec Fre
 VFQ in particular) and **self-hosted Docker deployment**. It is maintained by a single
 person for a private *arr stack; it is not affiliated with the Radarr team.
 
-- **Upstream base:** Radarr `6.4.4.10685` (the commit this fork is rebased onto)
+- **Upstream base:** Radarr `7.1.2.11103` (the upstream release merged into this fork)
 - **Primary branch:** `personal/all-features-master` (all features merged together)
 - **Container image:** `ghcr.io/krz-w/radarr`
-- **Current fork version:** `v6.4.4.10685+krzw.7`
+- **Current fork version:** `v7.1.2.11103+krzw.1`
 
 > The stock upstream `README.md` is kept as-is apart from a short fork callout at the
 > top. Everything KrZ-W-specific lives in [`docs/`](docs/) and
@@ -79,7 +79,7 @@ See [docs/releasing.md](docs/releasing.md) for how to cut a release.
 
 ```bash
 # Pinned to a release (recommended for stability)
-docker pull ghcr.io/krz-w/radarr:6.4.4.10685-krzw.7
+docker pull ghcr.io/krz-w/radarr:7.1.2.11103-krzw.1
 
 # Bleeding edge — tip of personal/all-features-master
 docker pull ghcr.io/krz-w/radarr:latest

@@ -116,6 +116,27 @@ matching regardless of which title wins.
 `GET /api/v3/movie` is **not** one of them: `MovieController` builds the resource without the
 format calculator, so `customFormatScore` is always `0` there with or without this feature.
 
+### Import scoring on Radarr 7
+
+Upstream Radarr 7 scores a file being imported with the **file name it will have in the
+library**, not the name it has in the download folder, and rejects an import that only looked
+like an upgrade before the rename (`NotCustomFormatUpgradeAfterRename`). The release-title
+condition matches on *title OR file name*, and upstream changed the file-name half.
+
+The ladder is the title half, so the two stack: `LocalMovieCustomFormatCalculationService`
+predicts the library name, and `ParseCustomFormatForScoring(localMovie, fileName)` runs the
+candidate titles against it. Consequences:
+
+- The score at import equals the score the file gets once it is imported. On the reference
+  library's history (7,108 imports replayed) 120 imports scored differently before and after
+  landing under the previous build, none under this one.
+- A format only the download-folder file name satisfied (not the scene name, not the grabbed
+  title) no longer counts at import, because it would be gone after the rename anyway.
+- With the setting off, behaviour is upstream's.
+
+The audio-probe rejection predictor runs before the library name can be built and keeps scoring
+with the download-folder name (`ParseCustomFormatForScoring(localMovie)`).
+
 ### Naming is not affected — and is the only carve-out
 
 `Organizer/FileNameBuilder` renders the `{Custom Formats}` token through the **legacy** ladder,
@@ -124,7 +145,10 @@ and never makes *Rename Files* propose a rename. `{Scene Name}` and `{Original T
 their own fields and are equally unaffected. At import the legacy list travels on
 `LocalMovie.NamingCustomFormats`, which is what `MediaFiles/MovieFileMovingService` hands to
 `BuildFileName`; left unset it falls back to `LocalMovie.CustomFormats`, so a `LocalMovie` built
-outside the import decision makers names files exactly as it did before.
+outside the import decision makers names files exactly as it did before. Since Radarr 7 that
+list is the legacy ladder of the file *as it will be stored* (`LocalMovie.ToMovieFile()`), and
+the predicted library name is rendered with the very same list, so the name that is scored, the
+name the import writes and the name *Rename Files* computes are one and the same.
 
 ### What reporting surfaces see
 

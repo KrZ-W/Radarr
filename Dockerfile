@@ -86,7 +86,7 @@ RUN ([ -x /app/ffprobe ] || ln -sf /usr/bin/ffprobe /app/ffprobe) \
     && ln -sf /usr/bin/mkvpropedit /app/mkvpropedit
 
 COPY docker/entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh /app/Radarr
+RUN chmod +x /entrypoint.sh /app/Radarr && chmod a+rx /app/ffprobe
 
 VOLUME ["/config"]
 EXPOSE 7878

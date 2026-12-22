@@ -6,8 +6,8 @@ How to cut a versioned release of the KrZ-W/Radarr fork. See
 ## Version format recap
 
 ```
-git tag / GitHub release :  v<upstream-version>+krzw.<N>     e.g. v6.4.4.10685+krzw.1
-docker image tag         :  <upstream-version>-krzw.<N>      e.g. 6.4.4.10685-krzw.1
+git tag / GitHub release :  v<upstream-version>+krzw.<N>     e.g. v7.1.2.11103+krzw.1
+docker image tag         :  <upstream-version>-krzw.<N>      e.g. 7.1.2.11103-krzw.1
 ```
 
 - `<upstream-version>` = the Radarr version `personal/all-features-master` is rebased
@@ -48,27 +48,27 @@ docker image tag         :  <upstream-version>-krzw.<N>      e.g. 6.4.4.10685-kr
 3. **Commit** the changelog (and any doc updates):
 
    ```bash
-   git commit -am "docs: release v6.4.4.10685+krzw.1"
+   git commit -am "docs: release v7.1.2.11103+krzw.1"
    git push origin personal/all-features-master
    ```
 
 4. **Tag and push the tag.** The `+` is fine in a git tag:
 
    ```bash
-   git tag -a 'v6.4.4.10685+krzw.1' -m 'Fork release based on Radarr 6.4.4.10685'
-   git push origin 'v6.4.4.10685+krzw.1'
+   git tag -a 'v7.1.2.11103+krzw.1' -m 'Fork release based on Radarr 7.1.2.11103'
+   git push origin 'v7.1.2.11103+krzw.1'
    ```
 
    This triggers `docker-release.yml`, which builds and pushes the immutable image tag
-   `ghcr.io/krz-w/radarr:6.4.4.10685-krzw.1` (it maps `+` → `-` automatically).
+   `ghcr.io/krz-w/radarr:7.1.2.11103-krzw.1` (it maps `+` → `-` automatically).
 
 5. **Boot-test the release image before announcing it.** A green CI build is not
    proof the image runs — the Sonarr fork's `v4.0.19.2979+krzw.1` image built green
    but crash-looped in production:
 
    ```bash
-   docker pull ghcr.io/krz-w/radarr:6.4.4.10685-krzw.1
-   docker run -d --name radarr-boot-test -p 17878:7878 ghcr.io/krz-w/radarr:6.4.4.10685-krzw.1
+   docker pull ghcr.io/krz-w/radarr:7.1.2.11103-krzw.1
+   docker run -d --name radarr-boot-test -p 17878:7878 ghcr.io/krz-w/radarr:7.1.2.11103-krzw.1
    sleep 20
    curl -sf http://localhost:17878/ping    # expect {"status":"OK"}
    docker rm -f radarr-boot-test
@@ -80,24 +80,35 @@ docker image tag         :  <upstream-version>-krzw.<N>      e.g. 6.4.4.10685-kr
 6. **Create the GitHub release** from the tag, using the changelog section as the body:
 
    ```bash
-   gh release create 'v6.4.4.10685+krzw.1' \
+   gh release create 'v7.1.2.11103+krzw.1' \
      --repo KrZ-W/Radarr \
-     --title 'v6.4.4.10685+krzw.1' \
-     --notes-file <(sed -n '/## \[v6.4.4.10685+krzw.1\]/,/## \[/p' CHANGELOG.md | sed '$d')
+     --title 'v7.1.2.11103+krzw.1' \
+     --notes-file <(sed -n '/## \[v7.1.2.11103+krzw.1\]/,/## \[/p' CHANGELOG.md | sed '$d')
    ```
 
    (Or paste the changelog section into the web UI.)
 
-## After rebasing onto a newer upstream
+## After moving onto a newer upstream
 
 1. Fetch the new upstream release tag without adding a remote
-   (`git fetch https://github.com/Radarr/Radarr.git tag v6.4.4.10685`), rebase
-   `personal/all-features-master` onto it (`git rebase --rebase-merges --onto <tag> <old-tag>`
-   on a `feature/rebase-<ver>` working branch, resolving merge-replay conflicts from the
-   original merge commits), verify the result against
-   `git merge-tree --write-tree <tag> <old aggregate tip>`, then replace the aggregate.
-   Topic branches are intertwined and are left on their original base; cherry-picks still
-   apply.
+   (`git fetch https://github.com/Radarr/Radarr.git tag v7.1.2.11103`) and bring it into
+   `personal/all-features-master` on a `feature/rebase-<ver>` working branch, then replace the
+   aggregate. Two ways:
+   - **Merge** (`git merge --no-ff <tag>`): one round of conflicts on the final code. Used for
+     7.1.2.11103, where upstream reworked files most fork features touch; replaying 200+ fork
+     commits would have meant resolving the same files at every intermediate state.
+   - **Rebase** (`git rebase --rebase-merges --onto <tag> <old-tag>`, resolving merge-replay
+     conflicts from the original merge commits, verified against
+     `git merge-tree --write-tree <tag> <old aggregate tip>`): keeps the fork as a linear stack
+     on the tag. Fine when upstream's changes barely overlap the fork's.
+
+   Either way `git describe` below finds the upstream tag. Topic branches are intertwined and
+   are left on their original base; cherry-picks still apply.
+   Check for **migration number clashes** (`ls src/NzbDrone.Core/Datastore/Migration | cut -d_ -f1 | sort | uniq -d`):
+   an upstream migration that reuses a fork number must be renumbered above the fork's highest,
+   or fork databases skip it (upstream's 243 is 250 here).
+   The frontend needs the node version upstream builds with (24 for Radarr 7); on a machine
+   with an older node run yarn in a `node:24` container.
 2. Re-confirm the new `<upstream-version>` with the `git describe` command above.
 3. Refresh the `## Source` commit hashes in `docs/features/*.md` — a rebase rewrites
    every fork commit, so the cited hashes go stale. Find the new ones with
