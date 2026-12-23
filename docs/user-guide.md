@@ -294,7 +294,7 @@ if the index is missing or has not been rebuilt for twice the interval.
 ```yaml
 services:
   radarr:
-    image: ghcr.io/krz-w/radarr:7.1.2.11103-krzw.1  # pin to a release
+    image: ghcr.io/krz-w/radarr:7.1.2.11103-krzw.2  # pin to a release
     container_name: radarr
     environment:
       - PUID=1000

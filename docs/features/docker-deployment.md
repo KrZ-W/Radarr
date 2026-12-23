@@ -26,7 +26,7 @@ pre-built fork image instead of building locally.
 
 | Tag | Points at | Use for |
 |---|---|---|
-| `7.1.2.11103-krzw.1` | a tagged release (immutable) | **production — pin to this** |
+| `7.1.2.11103-krzw.2` | a tagged release (immutable) | **production — pin to this** |
 | `latest` | tip of `personal/all-features-master` | bleeding edge |
 | `personal-all-features-master` | same branch (ref tag) | bleeding edge |
 | `sha-<short>` | a specific commit | debugging / rollback |
@@ -45,7 +45,7 @@ docker run -d --name radarr \
   -v /path/to/config:/config \
   -v /path/to/movies:/movies \
   -v /path/to/downloads:/downloads \
-  ghcr.io/krz-w/radarr:7.1.2.11103-krzw.1
+  ghcr.io/krz-w/radarr:7.1.2.11103-krzw.2
 ```
 
 ### docker-compose
@@ -53,7 +53,7 @@ docker run -d --name radarr \
 ```yaml
 services:
   radarr:
-    image: ghcr.io/krz-w/radarr:7.1.2.11103-krzw.1
+    image: ghcr.io/krz-w/radarr:7.1.2.11103-krzw.2
     container_name: radarr
     environment:
       - PUID=1000
@@ -73,10 +73,10 @@ services:
 
 - **ffprobe is bundled.** Recent Radarr probes media with ffprobe (via `FFMpegCore`)
   rather than libmediainfo. The image installs `ffmpeg` (providing `/usr/bin/ffprobe`)
-  and symlinks it to `/app/ffprobe` so `FFMpegCore` finds it locally; `jq` is included
+  and symlinks it to `/app/bin/ffprobe` so `FFMpegCore` finds it locally; `jq` is included
 - **mkvpropedit is bundled** (for [Audio Track Retag](audio-track-retag.md)): the `mkvtoolnix`
   package is installed, only `/usr/bin/mkvpropedit` is kept (`mkvmerge`/`mkvextract`/`mkvinfo`
-  are removed) and it is symlinked to `/app/mkvpropedit`, resolved the same way `ffmpeg` is
+  are removed) and it is symlinked to `/app/bin/mkvpropedit`, resolved the same way `ffmpeg` is
   for LSIO-style script compatibility. Without this, imports fail with
   *"Cannot determinate if file is a sample"*. `mediainfo` is intentionally **not**
   installed (unused at runtime, matching the LSIO image).
