@@ -1,6 +1,6 @@
 # Missing Items Only Indexers
 
-> **Status:** new · **Since:** `unreleased` · **Surface:** Settings → Indexers → edit a Newznab or Torznab indexer (advanced) → *Missing Items Only*, field `missingItemsOnly` on `/api/v3/indexer`
+> **Status:** stable · **Since:** `v7.1.2.11103+krzw.3` · **Surface:** Settings → Indexers → edit a Newznab or Torznab indexer (advanced) → *Missing Items Only*, field `missingItemsOnly` on `/api/v3/indexer`
 
 ## What it does
 

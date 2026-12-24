@@ -8,7 +8,7 @@ person for a private *arr stack; it is not affiliated with the Radarr team.
 - **Upstream base:** Radarr `7.1.2.11103` (the upstream release merged into this fork)
 - **Primary branch:** `personal/all-features-master` (all features merged together)
 - **Container image:** `ghcr.io/krz-w/radarr`
-- **Current fork version:** `v7.1.2.11103+krzw.2`
+- **Current fork version:** `v7.1.2.11103+krzw.3`
 
 > The stock upstream `README.md` is kept as-is apart from a short fork callout at the
 > top. Everything KrZ-W-specific lives in [`docs/`](docs/) and
@@ -63,8 +63,8 @@ The `+` is valid in git tags / GitHub releases / SemVer but **not** in container
 tags, so the Docker tag replaces `+` with `-`:
 
 ```
-git tag      v7.1.2.11103+krzw.2
-docker image ghcr.io/krz-w/radarr:7.1.2.11103-krzw.2
+git tag      v7.1.2.11103+krzw.3
+docker image ghcr.io/krz-w/radarr:7.1.2.11103-krzw.3
 ```
 
 See [docs/releasing.md](docs/releasing.md) for how to cut a release.
@@ -72,14 +72,14 @@ See [docs/releasing.md](docs/releasing.md) for how to cut a release.
 > **In-app version:** *System → Status* shows the upstream version the fork is based on
 > (`7.1.2.11103`), stamped at image build time (`APP_VERSION` in the `Dockerfile`, set from the git
 > tag by the release workflow), and the fork build as the *package version*
-> (`7.1.2.11103-krzw.2`). Images older than `7.1.2.11103-krzw.2` reported `10.0.0.x` and ran as development
+> (`7.1.2.11103-krzw.3`). Images older than `7.1.2.11103-krzw.2` reported `10.0.0.x` and ran as development
 > builds; see the changelog entry of that release.
 
 ## Pulling the image
 
 ```bash
 # Pinned to a release (recommended for stability)
-docker pull ghcr.io/krz-w/radarr:7.1.2.11103-krzw.2
+docker pull ghcr.io/krz-w/radarr:7.1.2.11103-krzw.3
 
 # Bleeding edge — tip of personal/all-features-master
 docker pull ghcr.io/krz-w/radarr:latest

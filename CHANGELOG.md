@@ -10,6 +10,10 @@ and this fork's versioning is described in [FORK.md](FORK.md#versioning):
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [v7.1.2.11103+krzw.3] — based on Radarr 7.1.2.11103
+
 ### Added
 
 - **Missing Items Only indexers.** A per-indexer option (Newznab and Torznab, advanced, off by
@@ -18,6 +22,8 @@ and this fork's versioning is described in [FORK.md](FORK.md#versioning):
   the rejection and still allows a manual grab. Stored as an indexer settings field, so it
   survives Prowlarr's application sync and needs no migration. See
   [docs/features/indexer-missing-only.md](docs/features/indexer-missing-only.md).
+
+Container image: `ghcr.io/krz-w/radarr:7.1.2.11103-krzw.3`.
 
 ## [v7.1.2.11103+krzw.2] — based on Radarr 7.1.2.11103
 
@@ -928,7 +934,8 @@ First documented fork release. Bundles every feature currently merged into
   fixes container start failure when `PGID=100` (a common Proxmox/LXC default)
   collides with Debian's `users` group.
 
-[Unreleased]: https://github.com/KrZ-W/Radarr/compare/v7.1.2.11103+krzw.2...HEAD
+[Unreleased]: https://github.com/KrZ-W/Radarr/compare/v7.1.2.11103+krzw.3...HEAD
+[v7.1.2.11103+krzw.3]: https://github.com/KrZ-W/Radarr/releases/tag/v7.1.2.11103%2Bkrzw.3
 [v7.1.2.11103+krzw.2]: https://github.com/KrZ-W/Radarr/releases/tag/v7.1.2.11103%2Bkrzw.2
 [v7.1.2.11103+krzw.1]: https://github.com/KrZ-W/Radarr/releases/tag/v7.1.2.11103%2Bkrzw.1
 [v6.4.4.10685+krzw.7]: https://github.com/KrZ-W/Radarr/releases/tag/v6.4.4.10685%2Bkrzw.7
