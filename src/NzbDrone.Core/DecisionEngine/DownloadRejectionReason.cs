@@ -65,5 +65,6 @@ public enum DownloadRejectionReason
     DiskCustomFormatScore,
     DiskCustomFormatScoreIncrement,
     DiskUpgradesNotAllowed,
-    EditionMismatch  // krzw(multi-edition)
+    EditionMismatch,  // krzw(multi-edition)
+    IndexerMissingItemsOnly  // krzw(indexer-missing-only)
 }

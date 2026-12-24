@@ -1038,6 +1038,8 @@
   "IndexerSettingsPasskey": "Passkey",
   "IndexerSettingsRejectBlocklistedTorrentHashes": "Reject Blocklisted Torrent Hashes While Grabbing",
   "IndexerSettingsRejectBlocklistedTorrentHashesHelpText": "If a torrent is blocked by hash it may not properly be rejected during RSS/Search for some indexers, enabling this will allow it to be rejected after the torrent is grabbed, but before it is sent to the client.",
+  "IndexerSettingsMissingItemsOnly": "Missing Items Only",
+  "IndexerSettingsMissingItemsOnlyHelpText": "Only grab from this indexer when the movie has no file yet. Releases that would replace an existing file are rejected, so this indexer is never used for upgrades. Interactive Search still lets you grab them by hand",
   "IndexerSettingsRemoveYear": "Remove year from search query",
   "IndexerSettingsRemoveYearHelpText": "Should {appName} remove the year after the title when searching this indexer?",
   "IndexerSettingsRequiredFlags": "Required Flags",

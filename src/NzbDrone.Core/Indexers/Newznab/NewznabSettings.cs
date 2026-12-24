@@ -49,7 +49,7 @@ namespace NzbDrone.Core.Indexers.Newznab
         }
     }
 
-    public class NewznabSettings : PropertywiseEquatable<NewznabSettings>, IIndexerSettings
+    public class NewznabSettings : PropertywiseEquatable<NewznabSettings>, IIndexerSettings, IMissingItemsOnlyIndexerSettings
     {
         private static readonly NewznabSettingsValidator Validator = new();
 
@@ -85,6 +85,11 @@ namespace NzbDrone.Core.Indexers.Newznab
 
         [FieldDefinition(7, Type = FieldType.Checkbox, Label = "IndexerSettingsRemoveYear", HelpText = "IndexerSettingsRemoveYearHelpText", Advanced = true)]
         public bool RemoveYear { get; set; }
+
+        // krzw(indexer-missing-only): a settings field, not a column: Prowlarr keeps indexer fields it does not
+        // manage when it syncs, so the choice survives an application sync, and no migration is needed
+        [FieldDefinition(50, Type = FieldType.Checkbox, Label = "IndexerSettingsMissingItemsOnly", HelpText = "IndexerSettingsMissingItemsOnlyHelpText", Advanced = true)]
+        public bool MissingItemsOnly { get; set; }
 
         // Field 8 is used by TorznabSettings MinimumSeeders
         // If you need to add another field here, update TorznabSettings as well and this comment
